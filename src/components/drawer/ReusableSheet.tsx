@@ -20,6 +20,8 @@ type ReusableSheetProps<THooks> = {
   description?: React.ReactNode;
   /** Contenu libre entre le titre et le corps : badges, statuts, compteurs. */
   renderHeaderExtra?: (hooks: THooks) => React.ReactNode;
+  /** Commandes sur la ligne du titre, à sa droite : navigation entre fiches. */
+  headerActions?: React.ReactNode;
 
   /** Hook générique, appelé une fois pour toute la feuille. */
   useHooks: () => THooks;
@@ -56,6 +58,7 @@ export function ReusableSheet<THooks>({
   title,
   description,
   renderHeaderExtra,
+  headerActions,
   useHooks,
   renderBody,
   renderFooter,
@@ -104,6 +107,18 @@ export function ReusableSheet<THooks>({
         onEscapeKeyDown={(e) => {
           if (preventClose) e.preventDefault();
         }}
+        /*
+         * À l'ouverture, Radix donne le focus au premier élément cliquable —
+         * avec des commandes d'entête, la première d'entre elles, dont
+         * l'infobulle s'affichait d'emblée sans que rien ne l'ait demandée.
+         * Le focus va alors au panneau lui-même : il reste dans la feuille,
+         * sans rien déclencher.
+         */
+        onOpenAutoFocus={(e) => {
+          if (!headerActions) return;
+          e.preventDefault();
+          (e.currentTarget as HTMLElement | null)?.focus();
+        }}
       >
         {/*
          * La gouttiere de la croix est reservee sur **tout** l'entete.
@@ -115,7 +130,34 @@ export function ReusableSheet<THooks>({
          * rend — passait dessous. La reserve appartient a l'entete.
          */}
         <SheetHeader className="shrink-0 space-y-2 border-b border-border ps-6 pe-16 py-4">
-          <SheetTitle className="truncate text-xl">{title}</SheetTitle>
+          {/*
+           * Ligne enveloppée seulement s'il y a des commandes : les autres
+           * panneaux gardent exactement leur entête.
+           *
+           * Elle s'aligne sur la croix, posée en absolu à 20 px du haut :
+           * `mt-1` ajoute 4 px aux 16 px de padding. Les commandes reprennent
+           * le gabarit de la croix (`OVERLAY_CLOSE_SIZE_CLASS`), la ligne en
+           * prend donc la hauteur. Le titre n'est pas tronqué : ses pastilles
+           * passent à la ligne plutôt que d'être rognées quand le panneau est
+           * étroit.
+           */}
+          {headerActions ? (
+            <div className="mt-1 flex items-start gap-3">
+              {/* `py-2` : (44 − 28) / 2. La premiere ligne du titre reste
+                  centree sur la croix, meme quand les pastilles passent
+                  dessous. */}
+              <SheetTitle className="flex min-w-0 flex-1 items-center py-2 text-xl">
+                {title}
+              </SheetTitle>
+              {/* `me-3` : la reserve `pe-16` s'arrete pile au bord de la
+                  croix — sans cet ecart, le dernier bouton la touchait. */}
+              <div className="me-3 flex shrink-0 items-center gap-1">
+                {headerActions}
+              </div>
+            </div>
+          ) : (
+            <SheetTitle className="truncate text-xl">{title}</SheetTitle>
+          )}
           {description ? (
             <SheetDescription>{description}</SheetDescription>
           ) : null}

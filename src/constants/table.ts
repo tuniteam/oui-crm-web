@@ -26,3 +26,6 @@ export const FILTER_DEBOUNCE_MS = 500;
  * qu'un nombre choisi au hasard.
  */
 export const FILTER_OPTIONS_LIMIT = 100;
+
+/** Lignes par page d'une liste, faute d'autre choix. */
+export const DEFAULT_PAGE_SIZE = 10;

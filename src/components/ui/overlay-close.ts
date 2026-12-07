@@ -8,5 +8,11 @@
  * Partagee entre `dialog` et `sheet` : deux croix qui se ressemblent a peu pres
  * finissent toujours par diverger.
  */
-export const OVERLAY_CLOSE_CLASS =
-  'cursor-pointer absolute end-2 top-2 grid size-11 place-items-center rounded-md opacity-70 ring-offset-background transition-colors hover:bg-accent hover:opacity-100 disabled:pointer-events-none';
+
+/** Cible de la croix, reprise par les commandes posees a cote d'elle. */
+export const OVERLAY_CLOSE_SIZE_CLASS = 'size-11';
+
+/** Icone de la croix, meme raison. */
+export const OVERLAY_CLOSE_ICON_CLASS = 'size-8';
+
+export const OVERLAY_CLOSE_CLASS = `cursor-pointer absolute end-2 top-2 grid ${OVERLAY_CLOSE_SIZE_CLASS} place-items-center rounded-md opacity-70 ring-offset-background transition-colors hover:bg-accent hover:opacity-100 disabled:pointer-events-none`;

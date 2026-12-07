@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants';
@@ -66,6 +66,8 @@ type Props = {
    * au-dessus du reste, avec du formulaire visible en dessous.
    */
   footerSlot?: HTMLElement | null;
+  /** Signale une saisie en cours : le panneau bloque alors le changement de fiche. */
+  onDirtyChange?: (dirty: boolean) => void;
 };
 
 /** Champs du schema rendus par un simple `<Input>`. */
@@ -272,6 +274,7 @@ export function OrganizationSummaryTab({
   onClose,
   footerSlot,
   onGoToContacts,
+  onDirtyChange,
 }: Props) {
   const { form, update, submit } = useOrganizationSummaryForm(organization);
   const { optionsOf, labelOf, metaOf } = useReferenceLabels();
@@ -308,6 +311,14 @@ export function OrganizationSummaryTab({
    * corps reellement envoye.
    */
   const dirtyCount = Object.keys(form.formState.dirtyFields).length;
+
+  /* Le nettoyage remet a faux quand l'onglet disparait : quitter la Synthese
+     ne doit pas laisser la navigation bloquee. */
+  const dirty = dirtyCount > 0;
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+    return () => onDirtyChange?.(false);
+  }, [dirty, onDirtyChange]);
 
   /*
    * L'action du bandeau suit ce qui manque.
