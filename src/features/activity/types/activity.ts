@@ -50,7 +50,14 @@ export type Activity = {
   report: string | null;
   result: ActivityReference | null;
   campaign: ActivityRef | null;
+  /**
+   * Instant UTC de la realisation, pose par le serveur — SPEC-25. `null` hors
+   * `DONE`, et sur d'anciennes actions realisees. Minuit UTC pile = action
+   * importee, dont l'heure reelle n'est pas connue.
+   */
   completedAt: string | null;
+  /** Instant UTC de l'annulation — SPEC-25. `null` sur une vieille annulation. */
+  cancelledAt: string | null;
 };
 
 export type ActivityListParams = {
@@ -100,7 +107,6 @@ export type UpdateActivityPayload = {
 export type CompleteActivityPayload = {
   report: string;
   result?: string;
-  completedAt?: string;
 };
 
 /** Limites lues dans les validateurs de l'API, absentes du handoff. */

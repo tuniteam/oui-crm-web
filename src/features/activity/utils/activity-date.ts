@@ -12,6 +12,39 @@
  * donc la partie jour de la chaine, sans jamais construire de `Date`.
  */
 
+const PARIS_PARTS = new Intl.DateTimeFormat('fr-FR', {
+  timeZone: 'Europe/Paris',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/**
+ * Un instant de cloture (`completedAt`, `cancelledAt`, UTC) lu a Paris — SPEC-25.
+ *
+ * Contrairement a `date` et `time`, c'est un vrai horodatage : il se convertit.
+ * `day` sort en `AAAA-MM-JJ` pour se comparer a `date`. Minuit UTC pile marque
+ * une action importee sans heure connue : `time` vaut alors `null`.
+ */
+export function closedAtParis(
+  value: string | null | undefined,
+): { day: string; time: string | null } | null {
+  if (!value) return null;
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) return null;
+  const part = Object.fromEntries(
+    PARIS_PARTS.formatToParts(instant).map((p) => [p.type, p.value]),
+  );
+  const imported = value.endsWith('T00:00:00.000Z');
+  return {
+    day: `${part.year}-${part.month}-${part.day}`,
+    time: imported ? null : `${part.hour}:${part.minute}`,
+  };
+}
+
 /** Les dix premiers caracteres : `2026-10-15T00:00:00.000Z` → `2026-10-15`. */
 export function dayOf(value: string | null | undefined): string | null {
   if (!value) return null;
