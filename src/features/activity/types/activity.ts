@@ -56,6 +56,8 @@ export type Activity = {
    * importee, dont l'heure reelle n'est pas connue.
    */
   completedAt: string | null;
+  /** Instant UTC de l'annulation — SPEC-25. `null` sur une vieille annulation. */
+  cancelledAt: string | null;
 };
 
 export type ActivityListParams = {

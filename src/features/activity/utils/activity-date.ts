@@ -23,13 +23,13 @@ const PARIS_PARTS = new Intl.DateTimeFormat('fr-FR', {
 });
 
 /**
- * L'instant de realisation (`completedAt`, UTC) lu a Paris — SPEC-25.
+ * Un instant de cloture (`completedAt`, `cancelledAt`, UTC) lu a Paris — SPEC-25.
  *
  * Contrairement a `date` et `time`, c'est un vrai horodatage : il se convertit.
  * `day` sort en `AAAA-MM-JJ` pour se comparer a `date`. Minuit UTC pile marque
  * une action importee sans heure connue : `time` vaut alors `null`.
  */
-export function completedAtParis(
+export function closedAtParis(
   value: string | null | undefined,
 ): { day: string; time: string | null } | null {
   if (!value) return null;

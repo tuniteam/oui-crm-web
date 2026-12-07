@@ -25,7 +25,7 @@ import { useActivityMutations } from '../hooks/useActivityMutations';
 import { useActivityReference } from '../hooks/useActivityReference';
 import type { Activity } from '../types/activity';
 import {
-  completedAtParis,
+  closedAtParis,
   daysFromToday,
   formatDayFr,
   isLate,
@@ -38,6 +38,8 @@ const UI = ACTIVITIES_UI;
 
 /** Taille de page de la frise, alignee sur ce que la route accepte. */
 const ACTIVITIES_PAGE = 50;
+/** Les planifiees d'une fiche, d'un seul appel : le plafond de la route. */
+const UPCOMING_LIMIT = 100;
 
 /**
  * Ou ranger une entree de la frise, du point de vue de la couleur. `isLate`
@@ -51,28 +53,22 @@ function railKey(activity: Activity): keyof typeof ACTIVITY_RAIL_DOTS {
 }
 
 /**
- * Quand placer une action — SPEC-25.
+ * Le libelle de la pastille de statut — SPEC-25.
  *
- * Realisee : l'instant de realisation, converti a Paris, et le jour prevu en
- * second s'il differe. Sinon, ou sans `completedAt` : jour et heure prevus lus
- * tels quels, jamais reconstruits en `Date`, ce qui les decalerait d'un fuseau.
+ * Une action close porte l'instant de sa cloture dans sa pastille
+ * (« Realisee le 12/11/2026 a 15:42 ») : la programmation, a cote, reste
+ * affichee telle quelle. `completedAt` et `cancelledAt` sont des instants UTC,
+ * convertis a Paris. Sans instant connu, le statut seul.
  */
-function ActivityWhen({ activity: a }: { activity: Activity }) {
-  const done = a.status === 'DONE' ? completedAtParis(a.completedAt) : null;
-  if (!done) {
-    return (
-      <>
-        {formatDayFr(a.date)}
-        {a.time ? ` ${UI.TIMELINE.AT(a.time)}` : ''}
-      </>
-    );
-  }
-  return (
-    <>
-      {UI.TIMELINE.DONE_ON(formatDayFr(done.day), done.time)}
-      {done.day !== a.date ? ` · ${UI.TIMELINE.PLANNED_ON(formatDayFr(a.date))}` : ''}
-    </>
+function statusLabel(a: Activity): string {
+  const at = closedAtParis(
+    a.status === 'DONE' ? a.completedAt : a.status === 'CANCELLED' ? a.cancelledAt : null,
   );
+  if (!at) return ACTIVITY_STATUS_LABELS[a.status];
+  const day = formatDayFr(at.day);
+  return a.status === 'DONE'
+    ? UI.TIMELINE.DONE_ON(day, at.time)
+    : UI.TIMELINE.CANCELLED_ON(day, at.time);
 }
 
 /**
@@ -129,34 +125,40 @@ export function OrganizationActivitiesTab({
   );
 
   /*
-   * La route est paginee et trie par date decroissante : une page pleine coupe
-   * les actions les plus anciennes, jamais les prochaines. « Voir plus » monte
-   * la limite d'une page au lieu de naviguer — dans un accordeon, une
-   * pagination a numeros couterait plus a lire qu'elle ne rapporte.
+   * Deux requetes, deux ordres, tous deux **poses par le serveur** (SPEC-25) :
+   * le front ne retrie rien.
+   *
+   * - « A venir » : `status=PLANNED`, la prochaine d'abord (date puis heure
+   *   croissantes, sans heure en fin de journee).
+   * - « Historique » : sans statut, date decroissante puis derniere saisie en
+   *   tete ; on n'en garde que les actions closes. « Voir plus » monte la
+   *   limite d'une page au lieu de naviguer — dans un accordeon, une
+   *   pagination a numeros couterait plus a lire qu'elle ne rapporte.
    */
   const [limit, setLimit] = useState(ACTIVITIES_PAGE);
-  const { activities, meta, loading } = useActivities({ organizationId, limit });
-  const hidden = Math.max((meta?.total ?? 0) - activities.length, 0);
+  const planned = useActivities({
+    organizationId,
+    status: 'PLANNED',
+    limit: UPCOMING_LIMIT,
+  });
+  const history = useActivities({ organizationId, limit });
+  const loading = planned.loading || history.loading;
+  const hidden = Math.max(
+    (history.meta?.total ?? 0) - history.activities.length,
+    0,
+  );
   const mutations = useActivityMutations();
   const { types } = useActivityReference();
 
+  const upcoming = planned.activities;
+  const past = history.activities.filter((a) => a.status !== 'PLANNED');
+
   /*
-   * La prochaine action est la planifiée la plus proche. Une action en retard
+   * La prochaine action est la premiere planifiee recue. Une action en retard
    * **reste la prochaine** : elle ne disparaît pas parce que sa date est
    * passée, c'est justement celle qu'il faut traiter.
    */
-  const next = activities
-    .filter((a) => a.status === 'PLANNED')
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
-
-  /*
-   * Ce qu'il reste a faire d'abord, ce qui a eu lieu ensuite — **dans l'ordre
-   * recu**. Le serveur trie (SPEC-25) : jours decroissants, puis derniere
-   * saisie en tete dans une journee, de facon stable d'une page a l'autre.
-   * Retrier ici le contredirait.
-   */
-  const upcoming = activities.filter((a) => a.status === 'PLANNED');
-  const past = activities.filter((a) => a.status !== 'PLANNED');
+  const next = upcoming[0];
 
   const openSections: string[] = [SECTION.UPCOMING];
   /*
@@ -237,7 +239,7 @@ export function OrganizationActivitiesTab({
                     data-testid={`activity-status-${a.id}`}
                   >
                     <BadgeDot />
-                    {ACTIVITY_STATUS_LABELS[a.status]}
+                    {statusLabel(a)}
                   </Badge>
                   {a.result ? (
                     <Badge
@@ -264,7 +266,10 @@ export function OrganizationActivitiesTab({
                 )}
 
                 <p className="mt-2 text-xs text-muted-foreground">
-                  <ActivityWhen activity={a} />
+                  {/* Jour et heure lus tels quels : jamais reconstruits en `Date`,
+                      ce qui décalerait les rendez-vous d'un fuseau. */}
+                  {formatDayFr(a.date)}
+                  {a.time ? ` ${UI.TIMELINE.AT(a.time)}` : ''}
                   {a.durationMin ? ` · ${UI.TIMELINE.DURATION(a.durationMin)}` : ''}
                   {a.location ? ` · ${a.location}` : ''}
                   {` · ${a.user.fullName}`}
@@ -373,7 +378,7 @@ export function OrganizationActivitiesTab({
         ) : null}
       </div>
 
-      {activities.length === 0 ? (
+      {upcoming.length === 0 && past.length === 0 ? (
         <div
           data-testid="activities-empty"
           className="rounded-lg border border-dashed border-border px-4 py-8 text-center"
