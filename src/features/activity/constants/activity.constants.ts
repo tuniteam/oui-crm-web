@@ -124,6 +124,11 @@ export const ACTIVITIES_UI = {
   TIMELINE: {
     NO_REPORT: 'Aucun compte rendu saisi.',
     AT: (time: string) => `à ${time}`,
+    /** SPEC-25 : une action réalisée se date par sa réalisation, à Paris. */
+    DONE_ON: (day: string, time: string | null) =>
+      `Réalisée le ${day}${time ? ` à ${time}` : ''}`,
+    /** En second, quand la réalisation n'a pas eu lieu le jour prévu. */
+    PLANNED_ON: (day: string) => `prévue le ${day}`,
     DURATION: (min: number) =>
       min >= 60 && min % 60 === 0
         ? `${min / 60} h`

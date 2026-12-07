@@ -24,7 +24,12 @@ import { useActivities } from '../hooks/useActivities';
 import { useActivityMutations } from '../hooks/useActivityMutations';
 import { useActivityReference } from '../hooks/useActivityReference';
 import type { Activity } from '../types/activity';
-import { daysFromToday, formatDayFr, isLate } from '../utils/activity-date';
+import {
+  completedAtParis,
+  daysFromToday,
+  formatDayFr,
+  isLate,
+} from '../utils/activity-date';
 import { ActivityCompleteWindow } from './ActivityCompleteWindow';
 import { ActivityConfirmWindow } from './ActivityConfirmWindow';
 import { ActivityWindow } from './ActivityWindow';
@@ -43,6 +48,31 @@ function railKey(activity: Activity): keyof typeof ACTIVITY_RAIL_DOTS {
     return isLate(activity.date) ? 'late' : 'planned';
   }
   return activity.status === 'DONE' ? 'done' : 'cancelled';
+}
+
+/**
+ * Quand placer une action — SPEC-25.
+ *
+ * Realisee : l'instant de realisation, converti a Paris, et le jour prevu en
+ * second s'il differe. Sinon, ou sans `completedAt` : jour et heure prevus lus
+ * tels quels, jamais reconstruits en `Date`, ce qui les decalerait d'un fuseau.
+ */
+function ActivityWhen({ activity: a }: { activity: Activity }) {
+  const done = a.status === 'DONE' ? completedAtParis(a.completedAt) : null;
+  if (!done) {
+    return (
+      <>
+        {formatDayFr(a.date)}
+        {a.time ? ` ${UI.TIMELINE.AT(a.time)}` : ''}
+      </>
+    );
+  }
+  return (
+    <>
+      {UI.TIMELINE.DONE_ON(formatDayFr(done.day), done.time)}
+      {done.day !== a.date ? ` · ${UI.TIMELINE.PLANNED_ON(formatDayFr(a.date))}` : ''}
+    </>
+  );
 }
 
 /**
@@ -120,22 +150,13 @@ export function OrganizationActivitiesTab({
     .sort((a, b) => a.date.localeCompare(b.date))[0];
 
   /*
-   * Ce qu'il reste a faire d'abord, ce qui a eu lieu ensuite.
-   *
-   * Le serveur trie en date **decroissante**, et ce tri-la ne doit pas
-   * changer : la route est paginee, et c'est lui qui garantit qu'on recoit les
-   * cinquante actions les plus recentes plutot que les cinquante plus
-   * anciennes. L'ordre d'affichage, lui, nous appartient — a l'interieur de ce
-   * qu'on a recu. Les planifiees remontent, de la plus proche a la plus
-   * lointaine ; l'historique suit, du plus recent au plus ancien.
+   * Ce qu'il reste a faire d'abord, ce qui a eu lieu ensuite — **dans l'ordre
+   * recu**. Le serveur trie (SPEC-25) : jours decroissants, puis derniere
+   * saisie en tete dans une journee, de facon stable d'une page a l'autre.
+   * Retrier ici le contredirait.
    */
-  const key = (x: Activity) => `${x.date} ${x.time ?? ''}`;
-  const upcoming = activities
-    .filter((a) => a.status === 'PLANNED')
-    .sort((a, b) => key(a).localeCompare(key(b)));
-  const past = activities
-    .filter((a) => a.status !== 'PLANNED')
-    .sort((a, b) => key(b).localeCompare(key(a)));
+  const upcoming = activities.filter((a) => a.status === 'PLANNED');
+  const past = activities.filter((a) => a.status !== 'PLANNED');
 
   const openSections: string[] = [SECTION.UPCOMING];
   /*
@@ -243,10 +264,7 @@ export function OrganizationActivitiesTab({
                 )}
 
                 <p className="mt-2 text-xs text-muted-foreground">
-                  {/* Jour et heure lus tels quels : jamais reconstruits en `Date`,
-                      ce qui décalerait les rendez-vous d'un fuseau. */}
-                  {formatDayFr(a.date)}
-                  {a.time ? ` ${UI.TIMELINE.AT(a.time)}` : ''}
+                  <ActivityWhen activity={a} />
                   {a.durationMin ? ` · ${UI.TIMELINE.DURATION(a.durationMin)}` : ''}
                   {a.location ? ` · ${a.location}` : ''}
                   {` · ${a.user.fullName}`}
