@@ -148,9 +148,6 @@ export function ReusableTable<
   const setPagination = onPaginationChange ?? setInnerPagination;
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [searchQuery, setSearchQuery] = useState('');
-  /** L'aide du champ se referme a la premiere frappe : elle couvrirait les
-   *  resultats qu'on attend. */
-  const [searchTipOpen, setSearchTipOpen] = useState(false);
 
   const debouncedSearch = useDebouncedValue(searchQuery, 500);
 
@@ -286,7 +283,6 @@ export function ReusableTable<
   }, [rowSelection, enableRowSelection, onSelectedIdsChange]);
 
   const handleSearchChange = (value: string) => {
-    setSearchTipOpen(false);
     setSearchQuery(value);
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   };
@@ -351,13 +347,19 @@ export function ReusableTable<
                 <div className="flex flex-wrap items-center gap-2">
                   {enableSearch && (
                     <div className="relative">
-                      <Search className="size-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
-                      {/* L'aide s'ouvre sur le champ entier, au survol comme au
-                          focus clavier : posee sur la seule loupe, que le champ
-                          recouvre, personne ne la trouvait. */}
+                      {searchInput}
+                      {/* L'aide ne s'ouvre que sur la loupe, jamais sur le
+                          champ : elle couvrirait les resultats pendant la
+                          saisie. La loupe passe au-dessus du champ, sans quoi
+                          le survol ne l'atteignait pas. */}
                       {searchToolTipText ? (
-                        <Tooltip open={searchTipOpen} onOpenChange={setSearchTipOpen}>
-                          <TooltipTrigger asChild>{searchInput}</TooltipTrigger>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Search
+                              data-testid="table-search-help"
+                              className="z-10 size-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2"
+                            />
+                          </TooltipTrigger>
                           <TooltipContent
                             side="bottom"
                             align="start"
@@ -367,7 +369,7 @@ export function ReusableTable<
                           </TooltipContent>
                         </Tooltip>
                       ) : (
-                        searchInput
+                        <Search className="size-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
                       )}
                       {searchQuery.length > 0 && (
                         <Button
