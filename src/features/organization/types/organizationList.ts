@@ -119,6 +119,9 @@ export type OrganizationListParams = {
   tag?: string;
   solution?: string;
   salesRepId?: string;
+  /** Organismes cibles de la campagne — SPEC-24. Une campagne d'un autre
+   *  projet rend une liste vide ; un identifiant mal formé, un `400`. */
+  campaignId?: string;
   leadSource?: string;
   /** Inclusif. `99` = le compteur « fiches incompletes » de la V8. */
   completenessMax?: number;

@@ -120,6 +120,8 @@ export const ORGANIZATIONS_UI = {
     ALL_REGIONS: 'Toutes régions',
     ALL_LEAD_SOURCES: 'Toutes origines',
     ALL_SALES_REPS: 'Tous commerciaux',
+    /** Campagnes du projet — SPEC-24 : la liste ne garde que leur cible. */
+    ALL_CAMPAIGNS: 'Toutes campagnes',
     /**
      * Jour d'ouverture declare — filtre `openOn`, arrive le 06/09/2026.
      *
@@ -160,6 +162,7 @@ export const ORGANIZATIONS_UI = {
   FILTER_NO_ACCESS: (what: string) =>
     `Filtre indisponible : vous n’avez pas accès ${what}.`,
   NO_ACCESS_USERS: 'à la liste des utilisateurs du projet',
+  NO_ACCESS_CAMPAIGNS: 'à la liste des campagnes du projet',
   /**
    * Le filtre « Commercial » sans `users:read` : seul son propre nom est
    * proposé, ce qui laisse filtrer sur ses fiches — plutôt qu'un menu vide.
@@ -196,6 +199,7 @@ export const ORGANIZATIONS_UI = {
     REGION: 'Région',
     LEAD_SOURCE: 'Origine',
     SALES_REP: 'Commercial',
+    CAMPAIGN: 'Campagne',
     OPEN_ON: 'Ouvert le',
     BRACKET: 'Strate',
     INCOMPLETE: 'Fiches incomplètes',
