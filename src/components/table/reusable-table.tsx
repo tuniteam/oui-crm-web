@@ -148,6 +148,9 @@ export function ReusableTable<
   const setPagination = onPaginationChange ?? setInnerPagination;
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [searchQuery, setSearchQuery] = useState('');
+  /** L'aide du champ se referme a la premiere frappe : elle couvrirait les
+   *  resultats qu'on attend. */
+  const [searchTipOpen, setSearchTipOpen] = useState(false);
 
   const debouncedSearch = useDebouncedValue(searchQuery, 500);
 
@@ -283,9 +286,19 @@ export function ReusableTable<
   }, [rowSelection, enableRowSelection, onSelectedIdsChange]);
 
   const handleSearchChange = (value: string) => {
+    setSearchTipOpen(false);
     setSearchQuery(value);
     setPagination((p) => ({ ...p, pageIndex: 0 }));
   };
+
+  const searchInput = (
+    <Input
+      placeholder={searchPlaceholder}
+      value={searchQuery}
+      onChange={(e) => handleSearchChange(e.target.value)}
+      className="ps-9 w-60"
+    />
+  );
 
   useEffect(() => {
     setPagination((p) => ({ ...p, pageIndex: 0 }));
@@ -338,24 +351,24 @@ export function ReusableTable<
                 <div className="flex flex-wrap items-center gap-2">
                   {enableSearch && (
                     <div className="relative">
+                      <Search className="size-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
+                      {/* L'aide s'ouvre sur le champ entier, au survol comme au
+                          focus clavier : posee sur la seule loupe, que le champ
+                          recouvre, personne ne la trouvait. */}
                       {searchToolTipText ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <Search className="size-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <span>{searchToolTipText}</span>
+                        <Tooltip open={searchTipOpen} onOpenChange={setSearchTipOpen}>
+                          <TooltipTrigger asChild>{searchInput}</TooltipTrigger>
+                          <TooltipContent
+                            side="bottom"
+                            align="start"
+                            className="max-w-xs whitespace-pre-line"
+                          >
+                            {searchToolTipText}
                           </TooltipContent>
                         </Tooltip>
                       ) : (
-                        <Search className="size-4 text-muted-foreground absolute start-3 top-1/2 -translate-y-1/2" />
+                        searchInput
                       )}
-                      <Input
-                        placeholder={searchPlaceholder}
-                        value={searchQuery}
-                        onChange={(e) => handleSearchChange(e.target.value)}
-                        className="ps-9 w-60"
-                      />
                       {searchQuery.length > 0 && (
                         <Button
                           mode="icon"

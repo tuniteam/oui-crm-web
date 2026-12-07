@@ -107,8 +107,10 @@ export type OrganizationSort = (typeof ORGANIZATION_SORT_VALUES)[number];
 export type OrganizationListParams = {
   page?: number;
   limit?: number;
-  /** Nom ou ville ; une saisie numerique cherche aussi le debut du SIRET.
-   *  Ni le code postal ni les contacts — verifie contre l'API. */
+  /** SPEC-26 : nom, ville, debut du SIRET, telephone et e-mail de la fiche,
+   *  et nom, telephone ou e-mail de ses contacts. Envoye tel que tape, sans
+   *  normalisation : le serveur gere les formats. Hors perimetre, seuls le
+   *  nom, la ville et le SIRET sont cherches. */
   search?: string;
   type?: string;
   department?: string;
