@@ -103,13 +103,20 @@ export const ORGANIZATIONS_UI = {
   },
 
   SEARCH: {
-    /* La V8 annonce « Nom, ville, code postal, SIRET, contact… ». L'API ne
-       cherche que le nom, la ville, et le debut du SIRET si la saisie est
-       numerique — verifie : « 14000 » et « Lemarchand » ne rendent rien. Le
-       placeholder dit donc ce que la recherche fait vraiment. */
-    PLACEHOLDER: 'Nom, ville ou SIRET…',
-    TOOLTIP:
-      'Recherche sur le nom et la ville. Une saisie numérique cherche aussi le début du SIRET.',
+    /* SPEC-26 : l'API cherche aussi le telephone et l'e-mail de la fiche, et
+       le nom, le telephone et l'e-mail de ses contacts. Le libelle conseille
+       par le handoff (« Nom, ville, SIRET, contact, telephone ou e-mail ») est
+       coupe dans un champ de 240 px : la barre dit l'essentiel, l'infobulle
+       ouverte au survol et au focus donne le detail. */
+    PLACEHOLDER: 'Nom, ville, SIRET, contact…',
+    TOOLTIP: [
+      'Retrouvez un organisme par :',
+      '• son nom, sa ville ou le début de son SIRET ;',
+      '• son téléphone ou son e-mail ;',
+      '• le nom, le téléphone ou l’e-mail de l’un de ses contacts.',
+      'Un numéro se cherche à partir de 4 chiffres, avec ou sans espaces ; un e-mail, même en partie.',
+      'Hors de votre secteur, seuls le nom, la ville et le SIRET sont cherchés.',
+    ].join('\n'),
     ALL_TYPES: 'Tous les types',
     ALL_SALES_STATUSES: 'Statut commercial',
     ALL_CUSTOMER_STATUSES: 'Statut client',
