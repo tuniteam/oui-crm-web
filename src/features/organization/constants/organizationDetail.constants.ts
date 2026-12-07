@@ -1,3 +1,5 @@
+import { formatInteger } from '@/shared/utils/string-utils';
+
 /**
  * Fiche d'un organisme — panneau lateral, onglet Synthese (US-01-03).
  *
@@ -30,6 +32,17 @@ export const ORGANIZATION_DETAIL_UI = {
     MAX_TAGS: 2,
     MORE_TAGS: (n: number) => `+${n}`,
     MORE_TAGS_TITLE: (labels: string[]) => labels.join(' · '),
+  },
+
+  /** Passer d'une fiche à l'autre dans l'ordre de la liste — SPEC-22. */
+  NAVIGATION: {
+    PREVIOUS: 'Organisme précédent',
+    NEXT: 'Organisme suivant',
+    POSITION: (position: number, total: number) =>
+      `${formatInteger(position)} / ${formatInteger(total)}`,
+    /** Changer de fiche recrée le formulaire : la saisie serait perdue.
+     *  « Annuler » referme le panneau : on ne le propose pas ici. */
+    LOCKED: 'Enregistrez vos modifications pour changer de fiche',
   },
 
   TABS: {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { FILTER_ALL, FILTER_DEBOUNCE_MS, FILTER_OPTIONS_LIMIT, PERMISSIONS } from '@/constants';
+import { DEFAULT_PAGE_SIZE, FILTER_ALL, FILTER_DEBOUNCE_MS, FILTER_OPTIONS_LIMIT, PERMISSIONS } from '@/constants';
 import { useMeStore } from '@/contexts/useMeStore';
 import { EMPTY_ARRAY } from '@/shared/constants/empty';
 import { useDebouncedValue } from '@/hooks/use-debounced-value';
@@ -41,6 +41,9 @@ import {
 } from '../constants/organizationList.constants';
 import { CREATE_ORGANIZATION_UI } from '../constants/organizationCreate.constants';
 import { useOrganizations } from '../hooks/useOrganizations';
+import { useOrganizationNavigation } from '../hooks/useOrganizationNavigation';
+import type { PaginationState } from '@tanstack/react-table';
+import type { PaginationMeta } from '@/components/table/reusable-table';
 import { useReferenceLabels } from '@/features/settings/hooks/useReferenceLabels';
 import {
   CUSTOMER_STATUS_VALUES,
@@ -80,7 +83,6 @@ const { SEARCH, EMPTY_STATE } = ORGANIZATIONS_UI;
  */
 /** Ce que `filters` ne doit pas porter : le contrat agit sur tout l'ensemble. */
 const PAGINATION_KEYS = ['page', 'limit', 'sort', 'order'] as const;
-
 function stripPagination(params: OrganizationListParams | null): BulkFilters {
   if (!params) return {};
   const filters: OrganizationListParams = { ...params };
@@ -307,7 +309,6 @@ export default function OrganizationsTable() {
     [],
   );
 
-  const [total, setTotal] = useState(0);
   /*
    * Le total **sans filtre**, pour pouvoir dire « 12 sur 160 ».
    *
@@ -952,10 +953,42 @@ export default function OrganizationsTable() {
   const canBulk = useMeStore((s) => s.hasPermission(PERMISSIONS.ORGANIZATIONS.BULK));
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectionKey, setSelectionKey] = useState(0);
+  /*
+   * La page vit ici et non dans la table : la navigation fiche a fiche
+   * (SPEC-22) change de page depuis le panneau, et la liste doit se refermer
+   * sur la page de la derniere fiche vue.
+   */
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: DEFAULT_PAGE_SIZE,
+  });
   /* Remonter la table par sa cle est ce qui vide sa selection. Trois raisons
      de le faire — un critere change, l'utilisateur annule, une action vient de
-     s'appliquer — et un increment brut ne dit aucune des trois. */
-  const clearSelection = useCallback(() => setSelectionKey((k) => k + 1), []);
+     s'appliquer — et un increment brut ne dit aucune des trois. Le remontage
+     ramenait aussi a la premiere page ; la page vivant desormais ici, on l'y
+     ramene nous-memes. */
+  const clearSelection = useCallback(() => {
+    setSelectionKey((k) => k + 1);
+    setPagination((p) => ({ ...p, pageIndex: 0 }));
+  }, []);
+
+  /* Les lignes de la page affichee, pour la navigation. Valeurs stables
+     seulement — la liste vide du chargement est neuve a chaque rendu, et
+     `onDataChange` est rappele a chaque rendu : une nouvelle reference
+     relancerait le rendu sans fin. */
+  const [pageRows, setPageRows] = useState<OrganizationListItem[]>(EMPTY_ARRAY);
+  const [pageMeta, setPageMeta] = useState<PaginationMeta | undefined>();
+  /** Total de la liste filtree, tel que la derniere reponse le donne. */
+  const total = pageMeta?.total ?? 0;
+
+  const navigation = useOrganizationNavigation({
+    openedId,
+    rows: pageRows,
+    meta: pageMeta,
+    pagination,
+    setPagination,
+    open: setOpenedId,
+  });
 
   /*
    * Changer un critere vide la selection.
@@ -1059,6 +1092,7 @@ export default function OrganizationsTable() {
       <OrganizationPanel
         organizationId={openedId}
         onOpenChange={(next) => !next && setOpenedId(null)}
+        navigation={navigation}
       />
       <ReusableTable<
       OrganizationListItem,
@@ -1076,7 +1110,14 @@ export default function OrganizationsTable() {
       key={selectionKey}
       enableRowSelection={canBulk}
       onSelectedIdsChange={setSelectedIds}
-      onDataChange={(result) => setTotal(result.meta?.total ?? 0)}
+      pagination={pagination}
+      onPaginationChange={setPagination}
+      onDataChange={(result) => {
+        setPageRows(
+          result.organizations.length ? result.organizations : EMPTY_ARRAY,
+        );
+        setPageMeta(result.meta);
+      }}
       subHeader={
         <>
           {activeFiltersBand}
@@ -1114,7 +1155,6 @@ export default function OrganizationsTable() {
       searchToolTipText={SEARCH.TOOLTIP}
       headerFilters={headerFilters}
       hasActiveFilters={hasActiveFilters}
-      defaultPageSize={10}
       toolbarActions={
         <>
           {/* A droite, contre les actions : sa largeur change avec le filtrage

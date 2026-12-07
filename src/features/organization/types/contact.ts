@@ -9,7 +9,8 @@
 export type Contact = {
   id: string;
   civility: string | null;
-  firstName: string;
+  /** Facultatif : seul le nom est exige. */
+  firstName: string | null;
   lastName: string;
   /** Fonction dans la structure : maire, DGS, responsable periscolaire… */
   role: string | null;
@@ -45,13 +46,13 @@ export type CreateContactPayload = {
 /**
  * Corps de modification : tous les champs optionnels.
  *
- * Les champs libres acceptent `null` pour etre effaces ; `firstName` et
+ * Les champs libres, prenom compris, acceptent `null` pour etre effaces ;
  * `lastName` jamais. Un corps vide est refuse (`400 EMPTY_UPDATE_PAYLOAD`) :
  * il ne faut donc rien envoyer quand rien n'a change.
  */
 export type UpdateContactPayload = {
   civility?: string | null;
-  firstName?: string;
+  firstName?: string | null;
   lastName?: string;
   role?: string | null;
   email?: string | null;

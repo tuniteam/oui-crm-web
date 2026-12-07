@@ -5,7 +5,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 import { Dialog as SheetPrimitive } from 'radix-ui';
 import { cn } from '@/lib/utils';
-import { OVERLAY_CLOSE_CLASS } from './overlay-close';
+import { OVERLAY_CLOSE_CLASS, OVERLAY_CLOSE_ICON_CLASS } from './overlay-close';
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />;
@@ -97,7 +97,7 @@ function SheetContent({
               'focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 data-[state=open]:bg-secondary',
             )}
           >
-            <X className="size-8" />
+            <X className={OVERLAY_CLOSE_ICON_CLASS} />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}

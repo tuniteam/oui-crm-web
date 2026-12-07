@@ -46,13 +46,13 @@ type Props = {
 
 /**
  * Modification : un champ vidé s'efface, et le serveur attend `null` pour cela
- * sur les champs libres. `firstName` et `lastName` ne s'effacent jamais.
+ * sur les champs libres, prénom compris. Seul `lastName` ne s'efface jamais.
  */
 export const contactUpdatePayload = (
   values: ContactSchemaType,
 ): UpdateContactPayload => ({
   civility: values.civility.trim() || null,
-  firstName: values.firstName.trim(),
+  firstName: values.firstName.trim() || null,
   lastName: values.lastName.trim(),
   role: values.role.trim() || null,
   email: values.email.trim() || null,
@@ -73,7 +73,7 @@ export const contactCreatePayload = (
   const text = (v: string) => (v.trim() === '' ? undefined : v.trim());
   return {
     civility: text(values.civility),
-    firstName: values.firstName.trim(),
+    firstName: text(values.firstName),
     lastName: values.lastName.trim(),
     role: text(values.role),
     email: text(values.email),
@@ -265,7 +265,7 @@ function Body({ hooks, contact }: { hooks: Hooks; contact: Contact | null }) {
       <form className="space-y-5" onSubmit={(e) => e.preventDefault()}>
         <div className="grid gap-4 sm:grid-cols-3">
           <CivilityField hooks={hooks} />
-          <TextField hooks={hooks} name="firstName" label={FIELDS.FIRST_NAME} required />
+          <TextField hooks={hooks} name="firstName" label={FIELDS.FIRST_NAME} />
           <TextField hooks={hooks} name="lastName" label={FIELDS.LAST_NAME} required />
         </div>
 

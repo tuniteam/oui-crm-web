@@ -1,6 +1,6 @@
 // src/components/table/reusable-table.tsx
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ACTIONS_COLUMN_ID, COMMON, UI } from '@/constants';
+import { ACTIONS_COLUMN_ID, COMMON, DEFAULT_PAGE_SIZE, UI } from '@/constants';
 import {
   ColumnDef,
   getCoreRowModel,
@@ -90,6 +90,14 @@ export interface ReusableTableProps<
    */
   onSelectedIdsChange?: (ids: string[]) => void;
   subHeader?: React.ReactNode;
+  /**
+   * Pagination pilotée par le parent, à fournir avec `onPaginationChange`.
+   * Sans elle, la table garde sa page pour elle. La navigation fiche à fiche
+   * d'Organismes (SPEC-22) en a besoin : passer d'une page à l'autre depuis
+   * le panneau, et refermer la liste sur la page de la dernière fiche vue.
+   */
+  pagination?: PaginationState;
+  onPaginationChange?: React.Dispatch<React.SetStateAction<PaginationState>>;
 }
 
 export function ReusableTable<
@@ -110,7 +118,7 @@ export function ReusableTable<
   showHeader = true,
   searchPlaceholder = UI.TABLE.SEARCH_PLACEHOLDER,
   initialSorting = [],
-  defaultPageSize = 10,
+  defaultPageSize = DEFAULT_PAGE_SIZE,
   enableSearch = true,
   headerFilters,
   collapsibleFilters,
@@ -129,11 +137,15 @@ export function ReusableTable<
   onRowSelectionChange,
   onSelectedIdsChange,
   subHeader,
+  pagination: controlledPagination,
+  onPaginationChange,
 }: ReusableTableProps<TData, TParams, THookResult>) {
-  const [pagination, setPagination] = useState<PaginationState>({
+  const [innerPagination, setInnerPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: defaultPageSize,
   });
+  const pagination = controlledPagination ?? innerPagination;
+  const setPagination = onPaginationChange ?? setInnerPagination;
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -277,7 +289,7 @@ export function ReusableTable<
 
   useEffect(() => {
     setPagination((p) => ({ ...p, pageIndex: 0 }));
-  }, [hasActiveFilters]);
+  }, [hasActiveFilters, setPagination]);
 
   const handleClearSearch = () => {
     setSearchQuery('');

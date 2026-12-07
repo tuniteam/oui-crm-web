@@ -31,12 +31,16 @@ import { ORGANIZATIONS_UI } from '../constants/organizationList.constants';
 import { ACTIVITIES_UI } from '@/features/activity/constants/activity.constants';
 import { OrganizationActivitiesTab } from '@/features/activity/components/OrganizationActivitiesTab';
 import { OrganizationContactsTab } from './OrganizationContactsTab';
+import { OrganizationNavigator } from './OrganizationNavigator';
+import type { OrganizationNavigation } from '../hooks/useOrganizationNavigation';
 import { OrganizationSettingsTab } from './OrganizationSettingsTab';
 import { OrganizationSummaryTab } from './OrganizationSummaryTab';
 
 type Props = {
   organizationId: string | null;
   onOpenChange: (open: boolean) => void;
+  /** Fiche precedente / suivante dans la liste ; absente hors de la liste. */
+  navigation?: OrganizationNavigation | null;
 };
 
 type PanelHooks = {
@@ -94,7 +98,11 @@ const PANEL_TABS = {
 /** Le temps de lire le message avant que le panneau ne se referme. */
 const NOT_FOUND_CLOSE_DELAY_MS = 2500;
 
-export function OrganizationPanel({ organizationId, onOpenChange }: Props) {
+export function OrganizationPanel({
+  organizationId,
+  onOpenChange,
+  navigation,
+}: Props) {
   const open = !!organizationId;
 
   /*
@@ -124,6 +132,8 @@ export function OrganizationPanel({ organizationId, onOpenChange }: Props) {
 
   /** L'onglet ouvert : le pied du panneau n'appartient qu'a la Synthese. */
   const [tab, setTab] = useState<string | null>(null);
+  /** Saisie en cours dans la Synthese : elle bloque le changement de fiche. */
+  const [dirty, setDirty] = useState(false);
 
   /*
    * Fermer le panneau remet son etat a zero.
@@ -138,6 +148,7 @@ export function OrganizationPanel({ organizationId, onOpenChange }: Props) {
     if (open) return;
     setTab(null);
     setAddContactOnOpen(false);
+    setDirty(false);
   }, [open]);
   /*
    * Le pied vit dans `ReusableSheet`, hors de la zone qui defile — c'est ce
@@ -183,6 +194,11 @@ export function OrganizationPanel({ organizationId, onOpenChange }: Props) {
       // etait force a `false` ici.)
       // eslint-disable-next-line react-hooks/rules-of-hooks
       useHooks={() => usePanelData(shownId, open)}
+      headerActions={
+        open && navigation ? (
+          <OrganizationNavigator navigation={navigation} locked={dirty} />
+        ) : null
+      }
       title={
         shownId ? (
           <PanelTitle organizationId={shownId} />
@@ -288,6 +304,7 @@ export function OrganizationPanel({ organizationId, onOpenChange }: Props) {
                 organization={organization}
                 onClose={() => onOpenChange(false)}
                 footerSlot={footerSlot}
+                onDirtyChange={setDirty}
                 /* Le contact principal manquant se comble dans son onglet :
                    le bandeau y emmene plutot que de le nommer sans issue. */
                 onGoToContacts={
@@ -368,7 +385,9 @@ function PanelBadges({
   /* Les teintes viennent des tables de la feature, jamais du composant : la
      meme valeur porte la meme couleur ici et dans la liste. */
   return (
-    <span className="flex shrink-0 items-center gap-2 text-sm font-normal">
+    // `flex-wrap` et non `shrink-0` : sur un panneau tres etroit, le groupe
+    // deborderait jusque sous les fleches de navigation.
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm font-normal">
       <Badge
         variant={toneOf(SALES_STATUS_TONES, organization.salesStatus)}
         appearance="outline"
@@ -469,7 +488,9 @@ function PanelTitle({ organizationId }: { organizationId: string }) {
   );
 
   return (
-    <span className="flex items-center gap-2.5">
+    // `flex-wrap` : panneau etroit, les pastilles passent sous le nom au lieu
+    // d'etre rognees par les fleches de navigation.
+    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
       {short === organization.name ? (
         name
       ) : (

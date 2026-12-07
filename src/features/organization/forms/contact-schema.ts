@@ -5,11 +5,11 @@ import { ZOD, optionalText } from './organization-summary-schema';
  * Saisie d'un contact — US-01-04.
  *
  * Les règles viennent du contrat, pas d'une supposition : `CreateContactDto`
- * de l'API rend **`firstName` et `lastName` obligatoires** (`@IsNotEmpty`), et
- * les longueurs sont celles des colonnes, nommées dans
- * `contacts.constants.ts`. Une première version avait inventé ces valeurs :
- * elle acceptait des saisies que le serveur refuse (civilité de 20 caractères,
- * téléphone de 40) et rendait le prénom facultatif alors qu'il est exigé.
+ * et `UpdateContactDto` n'exigent que **`lastName`** ; `firstName` est
+ * facultatif (`@IsOptional`, un prénom vide devient `null`). Les longueurs
+ * sont celles des colonnes, nommées dans `contacts.constants.ts`. Une première
+ * version avait inventé ces valeurs : elle acceptait des saisies que le
+ * serveur refuse (civilité de 20 caractères, téléphone de 40).
  */
 const MAX = {
   /** `CIVILITY_MAX_LENGTH` */
@@ -29,7 +29,7 @@ const MAX = {
 export const getContactSchema = () =>
   z.object({
     civility: optionalText(MAX.CIVILITY),
-    firstName: z.string().trim().min(1, ZOD.REQUIRED).max(MAX.NAME, ZOD.MAX),
+    firstName: optionalText(MAX.NAME),
     lastName: z.string().trim().min(1, ZOD.REQUIRED).max(MAX.NAME, ZOD.MAX),
     role: optionalText(MAX.ROLE),
     email: z

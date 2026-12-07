@@ -155,7 +155,12 @@ export function useOrganizationSummaryForm(organization: OrganizationDetail) {
       return null;
     }
 
-    return update.update(payload);
+    const updated = await update.update(payload);
+    /* La fiche enregistree devient la reference du formulaire. Sans cela il se
+       disait encore « modifie » apres l'enregistrement — et bloquait la
+       navigation entre fiches (SPEC-22), qui protege une saisie en cours. */
+    if (updated) form.reset(toFormValues(updated));
+    return updated;
   };
 
   return {
