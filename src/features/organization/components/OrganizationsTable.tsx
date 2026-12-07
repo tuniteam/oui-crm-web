@@ -8,6 +8,7 @@ import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { useGeoRegions } from '@/features/settings/hooks/useScopes';
 import { useActivePricingGrid } from '@/features/pricing/hooks/useActivePricingGrid';
 import { useUsers } from '@/features/user/hooks/useUsers';
+import { useCampaigns } from '@/features/campaign/hooks/useCampaigns';
 import { CirclePlus, Link2, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -164,6 +165,9 @@ export default function OrganizationsTable() {
   const [salesRepId, setSalesRepId] = useState<string>(() =>
     urlFilter('salesRepId', FILTER_ALL),
   );
+  const [campaignId, setCampaignId] = useState<string>(() =>
+    urlFilter('campaignId', FILTER_ALL),
+  );
   const [openOn, setOpenOn] = useState<string>(() => urlEnum('openOn', OPENING_DAYS));
   const [bracket, setBracket] = useState<string>(() => urlFilter('bracket', FILTER_ALL));
   const [openCreate, setOpenCreate] = useState(false);
@@ -203,6 +207,7 @@ export default function OrganizationsTable() {
   const debouncedRegion = useDebouncedValue(region, FILTER_DEBOUNCE_MS);
   const debouncedLeadSource = useDebouncedValue(leadSource, FILTER_DEBOUNCE_MS);
   const debouncedSalesRepId = useDebouncedValue(salesRepId, FILTER_DEBOUNCE_MS);
+  const debouncedCampaignId = useDebouncedValue(campaignId, FILTER_DEBOUNCE_MS);
   const debouncedOpenOn = useDebouncedValue(openOn, FILTER_DEBOUNCE_MS);
   const debouncedBracket = useDebouncedValue(bracket, FILTER_DEBOUNCE_MS);
 
@@ -219,6 +224,7 @@ export default function OrganizationsTable() {
     setRegion(FILTER_ALL);
     setLeadSource(FILTER_ALL);
     setSalesRepId(FILTER_ALL);
+    setCampaignId(FILTER_ALL);
     setOpenOn(FILTER_ALL);
     setBracket(FILTER_ALL);
     setIncompleteOnly(false);
@@ -294,6 +300,13 @@ export default function OrganizationsTable() {
     canReadUsers,
   );
   const leadSourceOptions = useMemo(() => optionsOf('LEAD_SOURCE'), [optionsOf]);
+  /* Meme garde pour le critere « Campagne » (SPEC-24) : son menu vient de
+     `GET /campaigns`, que seul `campaigns:read` ouvre. */
+  const canReadCampaigns = hasPermission(PERMISSIONS.CAMPAIGNS.READ);
+  const { campaigns } = useCampaigns(
+    { limit: FILTER_OPTIONS_LIMIT },
+    canReadCampaigns,
+  );
 
   const columns = useMemo(
     () => organizationColumns(labelOf, setOpenedId),
@@ -440,6 +453,18 @@ export default function OrganizationsTable() {
         note: canReadUsers ? undefined : SEARCH.SALES_REP_ONLY_ME,
       },
       {
+        key: 'campaignId',
+        label: SEARCH.CHIPS.CAMPAIGN,
+        all: SEARCH.ALL_CAMPAIGNS,
+        value: campaignId,
+        debounced: debouncedCampaignId,
+        set: setCampaignId,
+        options: campaigns.map((c) => ({ value: c.id, label: c.name })),
+        note: canReadCampaigns
+          ? undefined
+          : SEARCH.FILTER_NO_ACCESS(SEARCH.NO_ACCESS_CAMPAIGNS),
+      },
+      {
         key: 'openOn',
         label: SEARCH.CHIPS.OPEN_ON,
         all: SEARCH.ANY_DAY,
@@ -468,6 +493,7 @@ export default function OrganizationsTable() {
       debouncedRegion,
       debouncedLeadSource,
       debouncedSalesRepId,
+      debouncedCampaignId,
       debouncedOpenOn,
       debouncedBracket,
       typeOptions,
@@ -476,6 +502,7 @@ export default function OrganizationsTable() {
       region,
       leadSource,
       salesRepId,
+      campaignId,
       openOn,
       regions,
       leadSourceOptions,
@@ -486,6 +513,8 @@ export default function OrganizationsTable() {
          indisponible » s'afficherait au premier rendu et ne partirait jamais. */
       canReadUsers,
       meAsOption,
+      campaigns,
+      canReadCampaigns,
     ],
   );
 
@@ -1054,6 +1083,8 @@ export default function OrganizationsTable() {
           debouncedLeadSource === FILTER_ALL ? undefined : debouncedLeadSource,
         salesRepId:
           debouncedSalesRepId === FILTER_ALL ? undefined : debouncedSalesRepId,
+        campaignId:
+          debouncedCampaignId === FILTER_ALL ? undefined : debouncedCampaignId,
         openOn:
           debouncedOpenOn === FILTER_ALL
             ? undefined
@@ -1075,6 +1106,7 @@ export default function OrganizationsTable() {
       debouncedRegion,
       debouncedLeadSource,
       debouncedSalesRepId,
+      debouncedCampaignId,
       debouncedOpenOn,
       debouncedBracket,
     ],
